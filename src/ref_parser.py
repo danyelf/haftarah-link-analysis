@@ -65,3 +65,49 @@ def is_in_range(ref: str, range_start: str, range_end: str) -> bool:
     end_tuple = (end_parsed["chapter"], end_parsed["verse"])
 
     return start_tuple <= ref_tuple <= end_tuple
+
+def parse_talmud_ref(ref: str) -> Dict[str, Union[str, int]]:
+    """
+    Parse a Talmud reference into components.
+
+    Args:
+        ref: Reference like "Bava Batra 58a"
+
+    Returns:
+        Dict with tractate, daf (page number), amud (side: a or b)
+    """
+    pattern = r"^(.+?)\s+(\d+)([ab])$"
+    match = re.match(pattern, ref)
+    if not match:
+        raise ValueError(f"Unable to parse Talmud reference: {ref}")
+
+    tractate, daf, amud = match.groups()
+    return {
+        "tractate": tractate,
+        "daf": int(daf),
+        "amud": amud
+    }
+
+def get_nearby_talmud_refs(ref: str, proximity_type: str = "same_daf") -> list:
+    """
+    Get nearby Talmud references based on proximity type.
+
+    Args:
+        ref: Talmud reference like "Bava Batra 58a"
+        proximity_type: Type of proximity ("same_daf" for now)
+
+    Returns:
+        List of nearby references
+    """
+    parsed = parse_talmud_ref(ref)
+
+    if proximity_type == "same_daf":
+        # Same daf means both sides (a and b)
+        tractate = parsed["tractate"]
+        daf = parsed["daf"]
+        return [
+            f"{tractate} {daf}a",
+            f"{tractate} {daf}b"
+        ]
+
+    raise ValueError(f"Unknown proximity type: {proximity_type}")
