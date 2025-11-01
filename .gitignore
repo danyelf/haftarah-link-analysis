@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Data files
+data/*.csv
+data/*.json
+!data/.gitkeep
+
+# Virtual environment
+venv/
+env/
