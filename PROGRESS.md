@@ -107,6 +107,18 @@ evidence = torah_matches.merge(haftarah_matches, on=['tractate', 'daf'])
 - 10 tests for reference parsing (all passing)
 - Follows TDD methodology (RED-GREEN-REFACTOR)
 
+### 7. Yerushalmi (Jerusalem Talmud) Support
+
+**Implementation:**
+- Added `parse_yerushalmi_ref()` to handle chapter:verse format
+- Extended `extract_talmud_location()` to auto-detect Bavli vs Yerushalmi
+- Proximity for Yerushalmi: same chapter (vs same/adjacent daf for Bavli)
+
+**Coverage:**
+- Total Talmud texts: 36 Bavli tractates + Jerusalem Talmud (all tractates)
+- Single analysis covers both Bavli and Yerushalmi
+- Results show breakdown of evidence sources
+
 ### Output Formatting Enhancement
 
 **Completed:** ✅ Successfully grouped output by daf

@@ -37,9 +37,9 @@ Can we find evidence that Torah portions and their Haftarah readings were alread
 
 **Method:**
 1. Load all Sefaria citation links
-2. Filter for Bavli (Babylonian Talmud) ↔ Tanakh (Bible) connections
-3. Find Bavli passages citing Torah portion (Genesis 23:1-25:18)
-4. Check for nearby citations to Haftarah (I Kings 1:1-31) on same daf (page)
+2. Filter for Talmud ↔ Tanakh (Bible) connections - includes both Bavli (Babylonian Talmud) and Yerushalmi (Jerusalem Talmud), excluding commentaries
+3. Find Talmud passages citing Torah portion (Genesis 23:1-25:18)
+4. Check for nearby citations to Haftarah (I Kings 1:1-31) using proximity rules (same/adjacent daf for Bavli, same chapter for Yerushalmi)
 5. Report evidence of co-citation proximity
 
 ## Project Structure
@@ -98,7 +98,11 @@ All helper functions have test coverage following TDD methodology.
 
 ## Methodology Notes
 
-**Proximity Definition:** Currently "same daf" (both sides of a Talmud page). This is a broad proximity metric. Future refinements could use:
+**Proximity Definition:**
+- Bavli: within 1 daf (same or adjacent pages, e.g., 92b and 93a)
+- Yerushalmi: same chapter (chapter:verse format)
+
+This is a broad proximity metric. Future refinements could use:
 - Same sugya (discussion unit)
 - Within N lines
 - Semantic proximity using NLP
