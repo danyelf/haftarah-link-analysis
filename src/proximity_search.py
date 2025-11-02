@@ -2,7 +2,7 @@
 Functions for finding co-citations based on proximity in Talmud.
 """
 import pandas as pd
-from src.ref_parser import parse_talmud_ref
+from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref
 
 
 def extract_talmud_location(matches_df, location_column='talmud_location'):
@@ -17,14 +17,32 @@ def extract_talmud_location(matches_df, location_column='talmud_location'):
         DataFrame with added columns: tractate, daf, amud
     """
     def parse_location(ref):
-        """Parse Talmud reference and return tractate, daf, amud."""
+        """Parse Talmud reference and return tractate, daf, amud.
+
+        Auto-detects Bavli vs Yerushalmi:
+        - Bavli: uses daf/amud format (e.g., "Bava Kamma 92b:6")
+        - Yerushalmi: uses chapter:verse format (e.g., "Jerusalem Talmud Berakhot 1:5")
+
+        For Yerushalmi, chapter is mapped to daf column, verse to amud column.
+        """
         try:
-            parsed = parse_talmud_ref(ref)
-            return pd.Series({
-                'tractate': parsed['tractate'],
-                'daf': parsed['daf'],
-                'amud': parsed['amud']
-            })
+            # Auto-detect: Yerushalmi refs start with "Jerusalem Talmud "
+            if ref.startswith("Jerusalem Talmud "):
+                parsed = parse_yerushalmi_ref(ref)
+                # Map chapter->daf, verse->amud (reuse same columns)
+                return pd.Series({
+                    'tractate': parsed['tractate'],
+                    'daf': parsed['chapter'],
+                    'amud': str(parsed['verse'])
+                })
+            else:
+                # Bavli reference
+                parsed = parse_talmud_ref(ref)
+                return pd.Series({
+                    'tractate': parsed['tractate'],
+                    'daf': parsed['daf'],
+                    'amud': parsed['amud']
+                })
         except (ValueError, KeyError):
             return pd.Series({'tractate': None, 'daf': None, 'amud': None})
 
