@@ -7,14 +7,18 @@ from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref
 
 def extract_talmud_location(matches_df, location_column='talmud_location'):
     """
-    Extract tractate, daf, and amud from Talmud location strings.
+    Extract tractate, daf/chapter, and amud/verse from Talmud location strings.
+
+    Handles both Bavli (daf/amud) and Yerushalmi (chapter/verse) formats.
+    For Yerushalmi, chapter is stored in the 'daf' column and verse in 'amud'.
 
     Args:
         matches_df: DataFrame with a column containing Talmud references
         location_column: Name of the column with Talmud references
 
     Returns:
-        DataFrame with added columns: tractate, daf, amud
+        DataFrame with added columns: tractate, daf (or chapter for Yerushalmi),
+                                      amud (or verse for Yerushalmi)
     """
     def parse_location(ref):
         """Parse Talmud reference and return tractate, daf, amud.
