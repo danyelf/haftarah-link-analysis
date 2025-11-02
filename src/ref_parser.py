@@ -70,12 +70,31 @@ def parse_talmud_ref(ref: str) -> Dict[str, Union[str, int]]:
     """
     Parse a Talmud reference into components.
 
+    Handles Sefaria formats including:
+    - Basic: "Bava Batra 58a"
+    - With line numbers: "Bava Batra 141a:6"
+    - With commentary prefix: "Ben Yehoyada on Sanhedrin 22a:5"
+
     Args:
-        ref: Reference like "Bava Batra 58a"
+        ref: Reference string
 
     Returns:
         Dict with tractate, daf (page number), amud (side: a or b)
+
+    Raises:
+        ValueError: If reference cannot be parsed
     """
+    # Strip commentary prefixes (e.g., "Ben Yehoyada on ")
+    # Pattern: any text followed by " on "
+    commentary_pattern = r"^.+?\s+on\s+"
+    ref = re.sub(commentary_pattern, "", ref)
+
+    # Strip line numbers (e.g., ":6" or ":14")
+    # Pattern: colon followed by numbers at the end or before more punctuation
+    ref = re.sub(r":\d+(-\d+)?", "", ref)
+
+    # Parse tractate, daf, and amud
+    # Pattern: tractate name, space, daf number, amud (a or b)
     pattern = r"^(.+?)\s+(\d+)([ab])$"
     match = re.match(pattern, ref)
     if not match:

@@ -44,3 +44,38 @@ def test_get_nearby_talmud_refs_same_daf():
     assert "Bava Batra 58a" in result
     assert "Bava Batra 58b" in result
     assert len(result) == 2
+
+def test_parse_talmud_ref_with_line_numbers():
+    """Test parsing Talmud references with line numbers (Sefaria format)."""
+    from src.ref_parser import parse_talmud_ref
+
+    # Should strip line numbers and parse tractate/daf
+    result = parse_talmud_ref("Bava Batra 141a:6")
+    assert result == {"tractate": "Bava Batra", "daf": 141, "amud": "a"}
+
+    result = parse_talmud_ref("Avodah Zarah 29a:5")
+    assert result == {"tractate": "Avodah Zarah", "daf": 29, "amud": "a"}
+
+def test_parse_talmud_ref_with_commentary_prefix():
+    """Test parsing Talmud references with commentary prefixes."""
+    from src.ref_parser import parse_talmud_ref
+
+    # Should strip "Ben Yehoyada on" prefix
+    result = parse_talmud_ref("Ben Yehoyada on Sanhedrin 22a:5")
+    assert result == {"tractate": "Sanhedrin", "daf": 22, "amud": "a"}
+
+    # Should strip other commentary prefixes
+    result = parse_talmud_ref("Rashi on Bava Metzia 87a:14")
+    assert result == {"tractate": "Bava Metzia", "daf": 87, "amud": "a"}
+
+def test_parse_talmud_ref_invalid_formats():
+    """Test that non-Bavli formats raise ValueError."""
+    from src.ref_parser import parse_talmud_ref
+
+    # Avot DeRabbi Natan doesn't have daf/amud format
+    with pytest.raises(ValueError):
+        parse_talmud_ref("Avot DeRabbi Natan 13:3")
+
+    # Jerusalem Talmud has different format
+    with pytest.raises(ValueError):
+        parse_talmud_ref("Jerusalem Talmud Berakhot 1:1")

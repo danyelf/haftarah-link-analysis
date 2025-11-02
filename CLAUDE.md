@@ -1,0 +1,1 @@
+- Never try to run multiline scripts that start with venv/bin/python3 << 'EOF' etc. Instead, write temporary scripts that you can execute -- in /tmp if you know you'll never need it again, in scripts/ if you might need it again for future testing
