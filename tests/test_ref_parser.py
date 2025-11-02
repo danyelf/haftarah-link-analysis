@@ -79,3 +79,36 @@ def test_parse_talmud_ref_invalid_formats():
     # Jerusalem Talmud has different format
     with pytest.raises(ValueError):
         parse_talmud_ref("Jerusalem Talmud Berakhot 1:1")
+
+def test_parse_yerushalmi_ref():
+    """Test parsing Jerusalem Talmud references."""
+    from src.ref_parser import parse_yerushalmi_ref
+
+    # Basic format: "Jerusalem Talmud Berakhot 1:5"
+    result = parse_yerushalmi_ref("Jerusalem Talmud Berakhot 1:5")
+    assert result == {
+        "tractate": "Jerusalem Talmud Berakhot",
+        "chapter": 1,
+        "verse": 5
+    }
+
+def test_parse_yerushalmi_ref_range():
+    """Test parsing Jerusalem Talmud with verse range."""
+    from src.ref_parser import parse_yerushalmi_ref
+
+    result = parse_yerushalmi_ref("Jerusalem Talmud Shabbat 7:2")
+    assert result == {
+        "tractate": "Jerusalem Talmud Shabbat",
+        "chapter": 7,
+        "verse": 2
+    }
+
+def test_parse_yerushalmi_ref_invalid():
+    """Test that invalid Yerushalmi references raise ValueError."""
+    from src.ref_parser import parse_yerushalmi_ref
+
+    with pytest.raises(ValueError):
+        parse_yerushalmi_ref("Berakhot 1:5")  # Missing "Jerusalem Talmud"
+
+    with pytest.raises(ValueError):
+        parse_yerushalmi_ref("Jerusalem Talmud Berakhot")  # Missing chapter:verse

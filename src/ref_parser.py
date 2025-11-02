@@ -130,3 +130,44 @@ def get_nearby_talmud_refs(ref: str, proximity_type: str = "same_daf") -> list:
         ]
 
     raise ValueError(f"Unknown proximity type: {proximity_type}")
+
+def parse_yerushalmi_ref(ref: str) -> Dict[str, Union[str, int]]:
+    """
+    Parse a Jerusalem Talmud (Yerushalmi) reference into components.
+
+    Format: "Jerusalem Talmud [Tractate] [chapter]:[verse]"
+    Example: "Jerusalem Talmud Berakhot 1:5"
+
+    Args:
+        ref: Jerusalem Talmud reference string
+
+    Returns:
+        dict with keys: tractate (full name with "Jerusalem Talmud"),
+                       chapter (int), verse (int)
+
+    Raises:
+        ValueError: If reference doesn't match expected format
+
+    Examples:
+        >>> parse_yerushalmi_ref("Jerusalem Talmud Berakhot 1:5")
+        {'tractate': 'Jerusalem Talmud Berakhot', 'chapter': 1, 'verse': 5}
+    """
+    # Must start with "Jerusalem Talmud "
+    if not ref.startswith("Jerusalem Talmud "):
+        raise ValueError(f"Not a Jerusalem Talmud reference: {ref}")
+
+    # Pattern: "Jerusalem Talmud [Tractate Name] [chapter]:[verse]"
+    # Example: "Jerusalem Talmud Berakhot 1:5"
+    pattern = r"^(Jerusalem Talmud .+?)\s+(\d+):(\d+)$"
+    match = re.match(pattern, ref)
+
+    if not match:
+        raise ValueError(f"Unable to parse Yerushalmi reference: {ref}")
+
+    tractate_full, chapter_str, verse_str = match.groups()
+
+    return {
+        "tractate": tractate_full,
+        "chapter": int(chapter_str),
+        "verse": int(verse_str)
+    }
