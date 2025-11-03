@@ -209,38 +209,63 @@ def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
     }
 
 
-def print_results(results, show_details=False):
-    """Print analysis results in a readable format."""
+def extract_location_suffix(full_location, tractate_name):
+    """Extract the daf/chapter reference from full location.
+    E.g., 'Bava Batra 16b:10' -> '16b:10'
+    """
+    prefix = tractate_name + " "
+    if full_location.startswith(prefix):
+        return full_location[len(prefix):]
+    return full_location
+
+
+def format_citations_with_locations(subset, ref_column, location_column):
+    """Build a dict mapping citations to their locations."""
+    import re
+
+    citation_locations = {}
+    for _, row in subset.iterrows():
+        citation = row[ref_column]
+        location = row[location_column]
+        tractate = row['tractate']
+
+        # Extract just the daf/chapter part
+        loc_suffix = extract_location_suffix(location, tractate)
+
+        if citation not in citation_locations:
+            citation_locations[citation] = []
+        if loc_suffix not in citation_locations[citation]:
+            citation_locations[citation].append(loc_suffix)
+
+    # Sort citations by their first location
+    def sort_key(item):
+        citation, locations = item
+        # Extract numeric part from first location for sorting
+        first_loc = locations[0]
+        match = re.match(r'(\d+)', first_loc)
+        if match:
+            return int(match.group(1))
+        return 0
+
+    sorted_items = sorted(citation_locations.items(), key=sort_key)
+
+    # Format as "citation (loc1, loc2, ...)"
+    return [f"{citation} ({', '.join(locs)})" for citation, locs in sorted_items]
+
+
+def print_results(results):
+    """Print analysis results in a readable format with detailed evidence."""
     print("=" * 70)
     print(f"ANALYSIS: {results['name']}")
     print("=" * 70)
     print(f"\nTorah: {results['torah_range']}")
     print(f"Haftarah: {results['haftarah_range']}")
 
-    print("\n" + "=" * 70)
-    print("TALMUD RESULTS (proximity: within 1 daf)")
-    print("=" * 70)
-    print(f"  Torah citations: {results['talmud']['torah_citations']}")
-    print(f"  Haftarah citations: {results['talmud']['haftarah_citations']}")
-    print(f"  Co-citations: {results['talmud']['cocitations']}")
-    if results['talmud']['torah_citations'] > 0 and results['talmud']['cocitations'] > 0:
-        ratio = results['talmud']['cocitations'] / results['talmud']['torah_citations'] * 100
-        print(f"  Evidence ratio: {ratio:.1f}%")
-
-    print("\n" + "=" * 70)
-    print("MIDRASH RESULTS (proximity: same section)")
-    print("=" * 70)
-    print(f"  Torah citations: {results['midrash']['torah_citations']}")
-    print(f"  Haftarah citations: {results['midrash']['haftarah_citations']}")
-    print(f"  Co-citations: {results['midrash']['cocitations']}")
-    if results['midrash']['torah_citations'] > 0 and results['midrash']['cocitations'] > 0:
-        ratio = results['midrash']['cocitations'] / results['midrash']['torah_citations'] * 100
-        print(f"  Evidence ratio: {ratio:.1f}%")
+    total = results['total_cocitations']
 
     print("\n" + "=" * 70)
     print("COMBINED RESULTS")
     print("=" * 70)
-    total = results['total_cocitations']
     if total > 0:
         print(f"  ✓ Found {total} total co-citations!")
         print(f"    Talmud: {results['talmud']['cocitations']}")
@@ -248,24 +273,56 @@ def print_results(results, show_details=False):
     else:
         print("  ❌ No evidence found")
 
-    if show_details and total > 0:
+    if total > 0:
         print("\n" + "=" * 70)
         print("DETAILED EVIDENCE")
         print("=" * 70)
 
+        # Display Talmud evidence
         if len(results['talmud']['evidence']) > 0:
-            print("\nTalmud locations:")
+            print("\nTALMUD EVIDENCE:")
+            print("=" * 70)
             for tractate in results['talmud']['evidence']['tractate'].unique():
                 subset = results['talmud']['evidence'][results['talmud']['evidence']['tractate'] == tractate]
-                first_loc = subset.iloc[0]['talmud_location_torah']
-                print(f"  {tractate}: {first_loc}")
+                dafs = sorted(subset['daf_torah'].unique().tolist() + subset['daf_haftarah'].unique().tolist())
+                daf_range = f"{int(min(dafs))}-{int(max(dafs))}" if len(dafs) > 1 else str(int(dafs[0]))
 
+                print(f"\n{tractate} {daf_range}:")
+
+                # Create Sefaria verification link
+                first_location = subset.iloc[0]['talmud_location_torah']
+                url = f"https://www.sefaria.org/{first_location.replace(' ', '_')}"
+                print(f"  Verify: {url}")
+
+                # Format citations with their specific locations
+                torah_formatted = format_citations_with_locations(subset, 'torah_ref', 'talmud_location_torah')
+                haftarah_formatted = format_citations_with_locations(subset, 'haftarah_ref', 'talmud_location_haftarah')
+
+                print(f"  Torah: {', '.join(torah_formatted)}")
+                print(f"  Haftarah: {', '.join(haftarah_formatted)}")
+
+        # Display Midrash evidence
         if len(results['midrash']['evidence']) > 0:
-            print("\nMidrash locations:")
+            print("\n\nMIDRASH EVIDENCE:")
+            print("=" * 70)
             for text in results['midrash']['evidence']['tractate'].unique():
                 subset = results['midrash']['evidence'][results['midrash']['evidence']['tractate'] == text]
-                first_loc = subset.iloc[0]['talmud_location_torah']
-                print(f"  {text}: {first_loc}")
+                chapters = sorted(subset['daf_torah'].unique().tolist() + subset['daf_haftarah'].unique().tolist())
+                chapter_range = f"{int(min(chapters))}-{int(max(chapters))}" if len(chapters) > 1 else str(int(chapters[0]))
+
+                print(f"\n{text} {chapter_range}:")
+
+                # Create Sefaria verification link
+                first_location = subset.iloc[0]['talmud_location_torah']
+                url = f"https://www.sefaria.org/{first_location.replace(' ', '_').replace(',', '%2C')}"
+                print(f"  Verify: {url}")
+
+                # Format citations with their specific locations
+                torah_formatted = format_citations_with_locations(subset, 'torah_ref', 'talmud_location_torah')
+                haftarah_formatted = format_citations_with_locations(subset, 'haftarah_ref', 'talmud_location_haftarah')
+
+                print(f"  Torah: {', '.join(torah_formatted)}")
+                print(f"  Haftarah: {', '.join(haftarah_formatted)}")
 
     print()
 
@@ -302,19 +359,16 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s "Chayei Sarah"        Analyze by portion name
+  %(prog)s "Chayei Sarah"        Analyze by portion name (shows detailed evidence)
   %(prog)s --index 4             Analyze by index (0-based)
-  %(prog)s --all                 Analyze all portions
-  %(prog)s --all --details       Show detailed evidence for all portions
+  %(prog)s --all                 Analyze all portions (summary table only)
         """
     )
 
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('portion_name', nargs='?', help='Name of the portion (e.g., "Chayei Sarah")')
     group.add_argument('--index', type=int, help='Index of the portion (0-based)')
-    group.add_argument('--all', action='store_true', help='Analyze all portions')
-
-    parser.add_argument('--details', action='store_true', help='Show detailed evidence locations')
+    group.add_argument('--all', action='store_true', help='Analyze all portions (shows summary table only)')
 
     args = parser.parse_args()
 
@@ -335,13 +389,10 @@ Examples:
             results = analyze_portion(portion, talmud_links, midrash_links)
             all_results.append(results)
 
-            if args.details:
-                print_results(results, show_details=True)
-
         print_summary_table(all_results)
 
     else:
-        # Analyze single portion
+        # Analyze single portion (always show detailed evidence)
         if args.index is not None:
             if args.index < 0 or args.index >= len(portions):
                 print(f"Error: Index {args.index} out of range (0-{len(portions)-1})", file=sys.stderr)
@@ -363,7 +414,7 @@ Examples:
                 sys.exit(1)
 
         results = analyze_portion(portion, talmud_links, midrash_links)
-        print_results(results, show_details=args.details)
+        print_results(results)
 
 
 if __name__ == '__main__':
