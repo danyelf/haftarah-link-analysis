@@ -117,6 +117,47 @@ def prepare_midrash_links(links_df):
     return midrash_tanakh_links
 
 
+def find_haftarah_citations(haftarah_ranges, talmud_links, midrash_links):
+    """
+    Find all Talmud and Midrash citations to a set of haftarah ranges.
+
+    Args:
+        haftarah_ranges: List of [start_ref, end_ref] pairs
+        talmud_links: Prepared Talmud citation links
+        midrash_links: Prepared Midrash citation links
+
+    Returns:
+        Tuple of (talmud_citations_df, midrash_citations_df)
+    """
+    haftarah_talmud = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+    haftarah_midrash = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+
+    for h in haftarah_ranges:
+        haftarah_book = extract_book_name(h[0])
+
+        # Talmud citations
+        res_talmud = find_tanakh_citations_in_range(
+            talmud_links,
+            book_prefixes=haftarah_book,
+            start_ref=h[0],
+            end_ref=h[1],
+            result_column_name='haftarah_ref'
+        )
+        haftarah_talmud = pd.concat([haftarah_talmud, res_talmud], ignore_index=True)
+
+        # Midrash citations
+        res_midrash = find_tanakh_citations_in_range(
+            midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
+            book_prefixes=haftarah_book,
+            start_ref=h[0],
+            end_ref=h[1],
+            result_column_name='haftarah_ref'
+        )
+        haftarah_midrash = pd.concat([haftarah_midrash, res_midrash], ignore_index=True)
+
+    return haftarah_talmud, haftarah_midrash
+
+
 def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
     """
     Analyze a single portion for Torah-Haftarah co-citations.
@@ -144,22 +185,9 @@ def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
         result_column_name='torah_ref'
     )
 
-    # Find Talmud citations to Haftarah
-    haftarah_talmud = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
-    for h in portion['haftarah']:
-        haftarah_book = extract_book_name(h[0])
-        res = find_tanakh_citations_in_range(
-            talmud_links,
-            book_prefixes=haftarah_book,
-            start_ref=h[0],
-            end_ref=h[1],
-            result_column_name='haftarah_ref'
-        )
-        haftarah_talmud = pd.concat([haftarah_talmud, res], ignore_index=True)
-
-    # Find Talmud co-citations (within 1 daf)
-    talmud_evidence = find_proximity_matches(
-        torah_talmud, haftarah_talmud, max_daf_distance=1
+    # Find Haftarah citations (both Talmud and Midrash)
+    haftarah_talmud, haftarah_midrash = find_haftarah_citations(
+        portion['haftarah'], talmud_links, midrash_links
     )
 
     # Find Midrash citations to Torah portion
@@ -171,22 +199,12 @@ def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
         result_column_name='torah_ref'
     )
 
-    # Find Midrash citations to Haftarah
-    haftarah_midrash = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
-    for h in portion['haftarah']:
-        haftarah_book = extract_book_name(h[0])
-        res = find_tanakh_citations_in_range(
-            midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
-            book_prefixes=haftarah_book,
-            start_ref=h[0],
-            end_ref=h[1],
-            result_column_name='haftarah_ref'
-        )
-        haftarah_midrash = pd.concat([haftarah_midrash, res], ignore_index=True)
-
-    # Find Midrash co-citations (same chapter, with section-level filtering)
+    # Find co-citations (proximity search)
+    talmud_evidence = find_proximity_matches(
+        torah_talmud, haftarah_talmud, max_daf_distance=1, verbose=verbose
+    )
     midrash_evidence = find_proximity_matches(
-        torah_midrash, haftarah_midrash, max_daf_distance=0
+        torah_midrash, haftarah_midrash, max_daf_distance=0, verbose=verbose
     )
 
     return {
@@ -247,39 +265,16 @@ def analyze_portion_with_baseline(portion, all_portions, talmud_links, midrash_l
 
     for other_portion in all_portions:
         # Find citations to this haftarah
-        haftarah_talmud = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
-        haftarah_midrash = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
-
-        for h in other_portion['haftarah']:
-            haftarah_book = extract_book_name(h[0])
-
-            # Talmud
-            res_talmud = find_tanakh_citations_in_range(
-                talmud_links,
-                book_prefixes=haftarah_book,
-                start_ref=h[0],
-                end_ref=h[1],
-                result_column_name='haftarah_ref'
-            )
-            haftarah_talmud = pd.concat([haftarah_talmud, res_talmud], ignore_index=True)
-
-            # Midrash
-            res_midrash = find_tanakh_citations_in_range(
-                midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
-                book_prefixes=haftarah_book,
-                start_ref=h[0],
-                end_ref=h[1],
-                result_column_name='haftarah_ref'
-            )
-            haftarah_midrash = pd.concat([haftarah_midrash, res_midrash], ignore_index=True)
-
-        # Find co-citations
-        talmud_evidence = find_proximity_matches(
-            torah_talmud, haftarah_talmud, max_daf_distance=1
+        haftarah_talmud, haftarah_midrash = find_haftarah_citations(
+            other_portion['haftarah'], talmud_links, midrash_links
         )
 
+        # Find co-citations (verbose=False to avoid spam during baseline)
+        talmud_evidence = find_proximity_matches(
+            torah_talmud, haftarah_talmud, max_daf_distance=1, verbose=False
+        )
         midrash_evidence = find_proximity_matches(
-            torah_midrash, haftarah_midrash, max_daf_distance=0
+            torah_midrash, haftarah_midrash, max_daf_distance=0, verbose=False
         )
 
         total_cocitations = len(talmud_evidence) + len(midrash_evidence)

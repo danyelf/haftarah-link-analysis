@@ -76,7 +76,7 @@ def extract_talmud_location(matches_df, location_column='talmud_location'):
     return result
 
 
-def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
+def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0, verbose=False):
     """
     Find co-citations where Torah and Haftarah are cited in proximity.
 
@@ -91,6 +91,7 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
                          0 = same daf only (default)
                          1 = within 1 daf (e.g., 92b and 93a)
                          2 = within 2 daf, etc.
+        verbose: If True, print diagnostic information (default: False)
 
     Returns:
         DataFrame with co-citations, or empty DataFrame if none found
@@ -106,12 +107,14 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
         return pd.DataFrame()
 
     # Extract tractate/daf/amud for both
-    print("Extracting tractate and daf information...")
+    if verbose:
+        print("Extracting tractate and daf information...")
     torah_with_location = extract_talmud_location(torah_matches, 'talmud_location')
     haftarah_with_location = extract_talmud_location(haftarah_matches, 'talmud_location')
 
-    print(f"Torah matches after parsing: {len(torah_with_location)}")
-    print(f"Haftarah matches after parsing: {len(haftarah_with_location)}")
+    if verbose:
+        print(f"Torah matches after parsing: {len(torah_with_location)}")
+        print(f"Haftarah matches after parsing: {len(haftarah_with_location)}")
 
     if len(torah_with_location) == 0 or len(haftarah_with_location) == 0:
         return pd.DataFrame()
@@ -156,9 +159,10 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
 
     evidence = pd.DataFrame(matches)
 
-    print(f"\nFound {len(evidence)} co-citations within {max_daf_distance} daf!")
-    if len(evidence) > 0:
-        print(f"Daf distance distribution:")
-        print(evidence['daf_distance'].value_counts().sort_index())
+    if verbose:
+        print(f"\nFound {len(evidence)} co-citations within {max_daf_distance} daf!")
+        if len(evidence) > 0:
+            print(f"Daf distance distribution:")
+            print(evidence['daf_distance'].value_counts().sort_index())
 
     return evidence
