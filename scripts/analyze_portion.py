@@ -1,0 +1,370 @@
+#!/usr/bin/env python3
+"""
+Command-line tool for analyzing Torah-Haftarah co-citations.
+
+Usage:
+    # Analyze by portion name
+    python scripts/analyze_portion.py "Chayei Sarah"
+
+    # Analyze by index (0-based)
+    python scripts/analyze_portion.py --index 4
+
+    # Analyze all portions
+    python scripts/analyze_portion.py --all
+"""
+import argparse
+import json
+import sys
+import glob
+import pandas as pd
+from pathlib import Path
+
+# Add parent directory to path for imports
+sys.path.append(str(Path(__file__).parent.parent))
+
+from src.ref_parser import extract_book_name
+from src.text_filters import is_actual_talmud, is_actual_midrash
+from src.citation_analysis import find_tanakh_citations_in_range
+from src.proximity_search import find_proximity_matches
+
+
+def load_sefaria_data():
+    """Load the Sefaria links data once (efficient for batch analysis)."""
+    print("Loading Sefaria citation links database...", file=sys.stderr)
+    csv_files = sorted(glob.glob('data/links*.csv'))
+
+    if not csv_files:
+        raise FileNotFoundError("No links CSV files found in data/ directory")
+
+    dfs = []
+    for csv_file in csv_files:
+        df = pd.read_csv(csv_file)
+        dfs.append(df)
+
+    links_df = pd.concat(dfs, ignore_index=True)
+    print(f"Loaded {len(links_df):,} citation links\n", file=sys.stderr)
+
+    return links_df
+
+
+def prepare_talmud_links(links_df):
+    """Filter and prepare Talmud citation links."""
+    # Filter for Talmud ↔ Tanakh links
+    talmud_to_tanakh = links_df[
+        (links_df['Category 1'] == 'Talmud') &
+        (links_df['Category 2'] == 'Tanakh')
+    ].copy()
+
+    tanakh_to_talmud = links_df[
+        (links_df['Category 1'] == 'Tanakh') &
+        (links_df['Category 2'] == 'Talmud')
+    ].copy()
+
+    # Normalize direction
+    talmud_to_tanakh['talmud_ref'] = talmud_to_tanakh['Citation 1']
+    talmud_to_tanakh['tanakh_ref'] = talmud_to_tanakh['Citation 2']
+    talmud_to_tanakh['talmud_text'] = talmud_to_tanakh['Text 1']
+
+    tanakh_to_talmud['talmud_ref'] = tanakh_to_talmud['Citation 2']
+    tanakh_to_talmud['tanakh_ref'] = tanakh_to_talmud['Citation 1']
+    tanakh_to_talmud['talmud_text'] = tanakh_to_talmud['Text 2']
+
+    talmud_tanakh_links = pd.concat([
+        talmud_to_tanakh[['talmud_ref', 'tanakh_ref', 'talmud_text']],
+        tanakh_to_talmud[['talmud_ref', 'tanakh_ref', 'talmud_text']]
+    ], ignore_index=True)
+
+    # Filter for actual Talmud (not commentaries)
+    talmud_tanakh_links['is_actual'] = talmud_tanakh_links['talmud_text'].apply(is_actual_talmud)
+    talmud_tanakh_links = talmud_tanakh_links[talmud_tanakh_links['is_actual']].copy()
+    talmud_tanakh_links = talmud_tanakh_links.drop(columns=['is_actual'])
+
+    return talmud_tanakh_links
+
+
+def prepare_midrash_links(links_df):
+    """Filter and prepare Midrash citation links."""
+    # Filter for Midrash ↔ Tanakh links
+    midrash_to_tanakh = links_df[
+        (links_df['Category 1'] == 'Midrash') &
+        (links_df['Category 2'] == 'Tanakh')
+    ].copy()
+
+    tanakh_to_midrash = links_df[
+        (links_df['Category 1'] == 'Tanakh') &
+        (links_df['Category 2'] == 'Midrash')
+    ].copy()
+
+    # Normalize direction
+    midrash_to_tanakh['midrash_ref'] = midrash_to_tanakh['Citation 1']
+    midrash_to_tanakh['tanakh_ref'] = midrash_to_tanakh['Citation 2']
+    midrash_to_tanakh['midrash_text'] = midrash_to_tanakh['Text 1']
+
+    tanakh_to_midrash['midrash_ref'] = tanakh_to_midrash['Citation 2']
+    tanakh_to_midrash['tanakh_ref'] = tanakh_to_midrash['Citation 1']
+    tanakh_to_midrash['midrash_text'] = tanakh_to_midrash['Text 2']
+
+    midrash_tanakh_links = pd.concat([
+        midrash_to_tanakh[['midrash_ref', 'tanakh_ref', 'midrash_text']],
+        tanakh_to_midrash[['midrash_ref', 'tanakh_ref', 'midrash_text']]
+    ], ignore_index=True)
+
+    # Filter for actual Midrash (not commentaries)
+    midrash_tanakh_links['is_actual'] = midrash_tanakh_links['midrash_text'].apply(is_actual_midrash)
+    midrash_tanakh_links = midrash_tanakh_links[midrash_tanakh_links['is_actual']].copy()
+    midrash_tanakh_links = midrash_tanakh_links.drop(columns=['is_actual'])
+
+    return midrash_tanakh_links
+
+
+def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
+    """
+    Analyze a single portion for Torah-Haftarah co-citations.
+
+    Args:
+        portion: Dict with 'name', 'torah', 'haftarah' keys
+        talmud_links: Prepared Talmud citation links
+        midrash_links: Prepared Midrash citation links
+        verbose: If True, print detailed progress
+
+    Returns:
+        Dict with analysis results
+    """
+    portion_name = portion['name']
+
+    # Extract book name from Torah portion
+    torah_book = extract_book_name(portion['torah'][0])
+
+    # Find Talmud citations to Torah portion
+    torah_talmud = find_tanakh_citations_in_range(
+        talmud_links,
+        book_prefixes=torah_book,
+        start_ref=portion['torah'][0],
+        end_ref=portion['torah'][1],
+        result_column_name='torah_ref'
+    )
+
+    # Find Talmud citations to Haftarah
+    haftarah_talmud = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+    for h in portion['haftarah']:
+        haftarah_book = extract_book_name(h[0])
+        res = find_tanakh_citations_in_range(
+            talmud_links,
+            book_prefixes=haftarah_book,
+            start_ref=h[0],
+            end_ref=h[1],
+            result_column_name='haftarah_ref'
+        )
+        haftarah_talmud = pd.concat([haftarah_talmud, res], ignore_index=True)
+
+    # Find Talmud co-citations (within 1 daf)
+    talmud_evidence = find_proximity_matches(
+        torah_talmud, haftarah_talmud, max_daf_distance=1
+    )
+
+    # Find Midrash citations to Torah portion
+    torah_midrash = find_tanakh_citations_in_range(
+        midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
+        book_prefixes=torah_book,
+        start_ref=portion['torah'][0],
+        end_ref=portion['torah'][1],
+        result_column_name='torah_ref'
+    )
+
+    # Find Midrash citations to Haftarah
+    haftarah_midrash = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+    for h in portion['haftarah']:
+        haftarah_book = extract_book_name(h[0])
+        res = find_tanakh_citations_in_range(
+            midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
+            book_prefixes=haftarah_book,
+            start_ref=h[0],
+            end_ref=h[1],
+            result_column_name='haftarah_ref'
+        )
+        haftarah_midrash = pd.concat([haftarah_midrash, res], ignore_index=True)
+
+    # Find Midrash co-citations (same chapter, with section-level filtering)
+    midrash_evidence = find_proximity_matches(
+        torah_midrash, haftarah_midrash, max_daf_distance=0
+    )
+
+    return {
+        'name': portion_name,
+        'torah_range': f"{portion['torah'][0]} - {portion['torah'][1]}",
+        'haftarah_range': " and ".join([f"{h[0]} - {h[1]}" for h in portion['haftarah']]),
+        'talmud': {
+            'torah_citations': len(torah_talmud),
+            'haftarah_citations': len(haftarah_talmud),
+            'cocitations': len(talmud_evidence),
+            'evidence': talmud_evidence
+        },
+        'midrash': {
+            'torah_citations': len(torah_midrash),
+            'haftarah_citations': len(haftarah_midrash),
+            'cocitations': len(midrash_evidence),
+            'evidence': midrash_evidence
+        },
+        'total_cocitations': len(talmud_evidence) + len(midrash_evidence)
+    }
+
+
+def print_results(results, show_details=False):
+    """Print analysis results in a readable format."""
+    print("=" * 70)
+    print(f"ANALYSIS: {results['name']}")
+    print("=" * 70)
+    print(f"\nTorah: {results['torah_range']}")
+    print(f"Haftarah: {results['haftarah_range']}")
+
+    print("\n" + "=" * 70)
+    print("TALMUD RESULTS (proximity: within 1 daf)")
+    print("=" * 70)
+    print(f"  Torah citations: {results['talmud']['torah_citations']}")
+    print(f"  Haftarah citations: {results['talmud']['haftarah_citations']}")
+    print(f"  Co-citations: {results['talmud']['cocitations']}")
+    if results['talmud']['torah_citations'] > 0 and results['talmud']['cocitations'] > 0:
+        ratio = results['talmud']['cocitations'] / results['talmud']['torah_citations'] * 100
+        print(f"  Evidence ratio: {ratio:.1f}%")
+
+    print("\n" + "=" * 70)
+    print("MIDRASH RESULTS (proximity: same section)")
+    print("=" * 70)
+    print(f"  Torah citations: {results['midrash']['torah_citations']}")
+    print(f"  Haftarah citations: {results['midrash']['haftarah_citations']}")
+    print(f"  Co-citations: {results['midrash']['cocitations']}")
+    if results['midrash']['torah_citations'] > 0 and results['midrash']['cocitations'] > 0:
+        ratio = results['midrash']['cocitations'] / results['midrash']['torah_citations'] * 100
+        print(f"  Evidence ratio: {ratio:.1f}%")
+
+    print("\n" + "=" * 70)
+    print("COMBINED RESULTS")
+    print("=" * 70)
+    total = results['total_cocitations']
+    if total > 0:
+        print(f"  ✓ Found {total} total co-citations!")
+        print(f"    Talmud: {results['talmud']['cocitations']}")
+        print(f"    Midrash: {results['midrash']['cocitations']}")
+    else:
+        print("  ❌ No evidence found")
+
+    if show_details and total > 0:
+        print("\n" + "=" * 70)
+        print("DETAILED EVIDENCE")
+        print("=" * 70)
+
+        if len(results['talmud']['evidence']) > 0:
+            print("\nTalmud locations:")
+            for tractate in results['talmud']['evidence']['tractate'].unique():
+                subset = results['talmud']['evidence'][results['talmud']['evidence']['tractate'] == tractate]
+                first_loc = subset.iloc[0]['talmud_location_torah']
+                print(f"  {tractate}: {first_loc}")
+
+        if len(results['midrash']['evidence']) > 0:
+            print("\nMidrash locations:")
+            for text in results['midrash']['evidence']['tractate'].unique():
+                subset = results['midrash']['evidence'][results['midrash']['evidence']['tractate'] == text]
+                first_loc = subset.iloc[0]['talmud_location_torah']
+                print(f"  {text}: {first_loc}")
+
+    print()
+
+
+def print_summary_table(all_results):
+    """Print a summary table of all portions."""
+    print("\n" + "=" * 100)
+    print("SUMMARY: All Portions")
+    print("=" * 100)
+    print(f"{'Portion':<20} {'Talmud':<10} {'Midrash':<10} {'Total':<10} {'Torah Cites':<12} {'Haftarah Cites'}")
+    print("-" * 100)
+
+    for result in all_results:
+        print(f"{result['name']:<20} "
+              f"{result['talmud']['cocitations']:<10} "
+              f"{result['midrash']['cocitations']:<10} "
+              f"{result['total_cocitations']:<10} "
+              f"{result['talmud']['torah_citations'] + result['midrash']['torah_citations']:<12} "
+              f"{result['talmud']['haftarah_citations'] + result['midrash']['haftarah_citations']}")
+
+    # Totals
+    total_talmud = sum(r['talmud']['cocitations'] for r in all_results)
+    total_midrash = sum(r['midrash']['cocitations'] for r in all_results)
+    total_all = sum(r['total_cocitations'] for r in all_results)
+
+    print("-" * 100)
+    print(f"{'TOTAL':<20} {total_talmud:<10} {total_midrash:<10} {total_all:<10}")
+    print()
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='Analyze Torah-Haftarah co-citations in Talmud and Midrash',
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  %(prog)s "Chayei Sarah"        Analyze by portion name
+  %(prog)s --index 4             Analyze by index (0-based)
+  %(prog)s --all                 Analyze all portions
+  %(prog)s --all --details       Show detailed evidence for all portions
+        """
+    )
+
+    group = parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('portion_name', nargs='?', help='Name of the portion (e.g., "Chayei Sarah")')
+    group.add_argument('--index', type=int, help='Index of the portion (0-based)')
+    group.add_argument('--all', action='store_true', help='Analyze all portions')
+
+    parser.add_argument('--details', action='store_true', help='Show detailed evidence locations')
+
+    args = parser.parse_args()
+
+    # Load portions data
+    with open('data/haftorah_table.json', 'r') as f:
+        portions = json.load(f)
+
+    # Load Sefaria data (once for efficiency)
+    links_df = load_sefaria_data()
+    talmud_links = prepare_talmud_links(links_df)
+    midrash_links = prepare_midrash_links(links_df)
+
+    if args.all:
+        # Analyze all portions
+        all_results = []
+        for i, portion in enumerate(portions):
+            print(f"Analyzing {i+1}/{len(portions)}: {portion['name']}...", file=sys.stderr)
+            results = analyze_portion(portion, talmud_links, midrash_links)
+            all_results.append(results)
+
+            if args.details:
+                print_results(results, show_details=True)
+
+        print_summary_table(all_results)
+
+    else:
+        # Analyze single portion
+        if args.index is not None:
+            if args.index < 0 or args.index >= len(portions):
+                print(f"Error: Index {args.index} out of range (0-{len(portions)-1})", file=sys.stderr)
+                sys.exit(1)
+            portion = portions[args.index]
+        else:
+            # Find by name
+            portion = None
+            for p in portions:
+                if p['name'].lower() == args.portion_name.lower():
+                    portion = p
+                    break
+
+            if portion is None:
+                print(f"Error: Portion '{args.portion_name}' not found", file=sys.stderr)
+                print("\nAvailable portions:", file=sys.stderr)
+                for i, p in enumerate(portions):
+                    print(f"  {i}: {p['name']}", file=sys.stderr)
+                sys.exit(1)
+
+        results = analyze_portion(portion, talmud_links, midrash_links)
+        print_results(results, show_details=args.details)
+
+
+if __name__ == '__main__':
+    main()
