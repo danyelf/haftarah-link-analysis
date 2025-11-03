@@ -1,0 +1,281 @@
+[
+  {
+    "name": "Bereishit",
+    "torah": ["Genesis 1:1", "Genesis 6:8"],
+    "haftarah": [["Isaiah 42:5", "Isaiah 43:10"]]
+  },
+  {
+    "name": "Noach",
+    "torah": ["Genesis 6:9", "Genesis 11:32"],
+    "haftarah": [["Isaiah 54:1", "Isaiah 55:5"]]
+  },
+  {
+    "name": "Lech-L'cha",
+    "torah": ["Genesis 12:1", "Genesis 17:27"],
+    "haftarah": [["Isaiah 40:27", "Isaiah 41:16"]]
+  },
+  {
+    "name": "Vayera",
+    "torah": ["Genesis 18:1", "Genesis 22:24"],
+    "haftarah": [["II Kings 4:1", "II Kings 4:37"]]
+  },
+  {
+    "name": "Chayei Sarah",
+    "torah": ["Genesis 23:1", "Genesis 25:18"],
+    "haftarah": [["I Kings 1:1", "I Kings 1:31"]]
+  },
+  {
+    "name": "Toldot",
+    "torah": ["Genesis 25:19", "Genesis 28:9"],
+    "haftarah": [["Malachi 1:1", "Malachi 2:7"]]
+  },
+  {
+    "name": "Vayetze",
+    "torah": ["Genesis 28:10", "Genesis 32:3"],
+    "haftarah": [["Hosea 12:13", "Hosea 14:10"]]
+  },
+  {
+    "name": "Vayishlach",
+    "torah": ["Genesis 32:4", "Genesis 36:43"],
+    "haftarah": [["Obadiah 1:1", "Obadiah 1:21"]]
+  },
+  {
+    "name": "Vayeshev",
+    "torah": ["Genesis 37:1", "Genesis 40:23"],
+    "haftarah": [["Amos 2:6", "Amos 3:8"]]
+  },
+  {
+    "name": "Miketz",
+    "torah": ["Genesis 41:1", "Genesis 44:17"],
+    "haftarah": [["I Kings 3:15", "I Kings 4:1"]]
+  },
+  {
+    "name": "Vayigash",
+    "torah": ["Genesis 44:18", "Genesis 47:27"],
+    "haftarah": [["Ezekiel 37:15", "Ezekiel 37:28"]]
+  },
+  {
+    "name": "Vayechi",
+    "torah": ["Genesis 47:28", "Genesis 50:26"],
+    "haftarah": [["I Kings 2:1", "I Kings 2:12"]]
+  },
+  {
+    "name": "Shemot",
+    "torah": ["Exodus 1:1", "Exodus 6:1"],
+    "haftarah": [
+      ["Isaiah 27:6", "Isaiah 28:13"],
+      ["Isaiah 29:22", "Isaiah 29:23"]
+    ]
+  },
+  {
+    "name": "Vaera",
+    "torah": ["Exodus 6:2", "Exodus 9:35"],
+    "haftarah": [["Ezekiel 28:25", "Ezekiel 29:21"]]
+  },
+  {
+    "name": "Bo",
+    "torah": ["Exodus 10:1", "Exodus 13:16"],
+    "haftarah": [["Jeremiah 46:13", "Jeremiah 46:28"]]
+  },
+  {
+    "name": "Beshalach",
+    "torah": ["Exodus 13:17", "Exodus 17:16"],
+    "haftarah": [["Judges 4:4", "Judges 5:31"]]
+  },
+  {
+    "name": "Yitro",
+    "torah": ["Exodus 18:1", "Exodus 20:23"],
+    "haftarah": [["Isaiah 6:1", "Isaiah 6:13"]]
+  },
+  {
+    "name": "Mishpatim",
+    "torah": ["Exodus 21:1", "Exodus 24:18"],
+    "haftarah": [
+      ["Jeremiah 34:8", "Jeremiah 34:22"],
+      ["Jeremiah 33:25", "Jeremiah 33:26"]
+    ]
+  },
+  {
+    "name": "Terumah",
+    "torah": ["Exodus 25:1", "Exodus 27:19"],
+    "haftarah": [["I Kings 5:26", "I Kings 6:13"]]
+  },
+  {
+    "name": "Tetzaveh",
+    "torah": ["Exodus 27:20", "Exodus 30:10"],
+    "haftarah": [["Ezekiel 43:10", "Ezekiel 43:27"]]
+  },
+  {
+    "name": "Ki Tisa",
+    "torah": ["Exodus 30:11", "Exodus 34:35"],
+    "haftarah": [["I Kings 18:1", "I Kings 18:39"]]
+  },
+  {
+    "name": "Vayaqhel",
+    "torah": ["Exodus 35:1", "Exodus 38:20"],
+    "haftarah": [["I Kings 7:40", "I Kings 7:50"]]
+  },
+  {
+    "name": "Pekudei",
+    "torah": ["Exodus 38:21", "Exodus 40:38"],
+    "haftarah": [["I Kings 7:51", "I Kings 8:21"]]
+  },
+  {
+    "name": "Vayiqra",
+    "torah": ["Leviticus 1:1", "Leviticus 5:26"],
+    "haftarah": [["Isaiah 43:21", "Isaiah 44:23"]]
+  },
+  {
+    "name": "Tzav",
+    "torah": ["Leviticus 6:1", "Leviticus 8:36"],
+    "haftarah": [
+      ["Jeremiah 7:21", "Jeremiah 8:3"],
+      ["Jeremiah 9:22", "Jeremiah 9:23"]
+    ]
+  },
+  {
+    "name": "Shemini",
+    "torah": ["Leviticus 9:1", "Leviticus 11:47"],
+    "haftarah": [["II Samuel 6:1", "II Samuel 7:17"]]
+  },
+  {
+    "name": "Tazria",
+    "torah": ["Leviticus 12:1", "Leviticus 13:59"],
+    "haftarah": [["II Kings 4:42", "II Kings 5:19"]]
+  },
+  {
+    "name": "Metzora",
+    "torah": ["Leviticus 14:1", "Leviticus 15:33"],
+    "haftarah": [["II Kings 7:3", "II Kings 7:20"]]
+  },
+  {
+    "name": "Acharei Mot",
+    "torah": ["Leviticus 16:1", "Leviticus 18:30"],
+    "haftarah": [["Ezekiel 22:1", "Ezekiel 22:16"]]
+  },
+  {
+    "name": "Qedoshim",
+    "torah": ["Leviticus 19:1", "Leviticus 20:27"],
+    "haftarah": [["Amos 9:7", "Amos 9:15"]]
+  },
+  {
+    "name": "Emor",
+    "torah": ["Leviticus 21:1", "Leviticus 24:23"],
+    "haftarah": [["Ezekiel 44:15", "Ezekiel 44:31"]]
+  },
+  {
+    "name": "Behar",
+    "torah": ["Leviticus 25:1", "Leviticus 26:2"],
+    "haftarah": [["Jeremiah 32:6", "Jeremiah 32:27"]]
+  },
+  {
+    "name": "Bechuqotai",
+    "torah": ["Leviticus 26:3", "Leviticus 27:34"],
+    "haftarah": [["Jeremiah 16:19", "Jeremiah 17:14"]]
+  },
+  {
+    "name": "BeMidbar",
+    "torah": ["Numbers 1:1", "Numbers 4:20"],
+    "haftarah": [["Hosea 2:1", "Hosea 2:22"]]
+  },
+  {
+    "name": "Nasso",
+    "torah": ["Numbers 4:21", "Numbers 7:89"],
+    "haftarah": [["Judges 13:2", "Judges 13:25"]]
+  },
+  {
+    "name": "Beha'alotekha",
+    "torah": ["Numbers 8:1", "Numbers 12:16"],
+    "haftarah": [["Zechariah 2:14", "Zechariah 4:7"]]
+  },
+  {
+    "name": "Shelach",
+    "torah": ["Numbers 13:1", "Numbers 15:41"],
+    "haftarah": [["Joshua 2:1", "Joshua 2:24"]]
+  },
+  {
+    "name": "Qorach",
+    "torah": ["Numbers 16:1", "Numbers 18:32"],
+    "haftarah": [["I Samuel 11:14", "I Samuel 12:22"]]
+  },
+  {
+    "name": "Chukkat",
+    "torah": ["Numbers 19:1", "Numbers 22:1"],
+    "haftarah": [["Judges 11:1", "Judges 11:33"]]
+  },
+  {
+    "name": "Balak",
+    "torah": ["Numbers 22:2", "Numbers 25:9"],
+    "haftarah": [["Micah 5:6", "Micah 6:8"]]
+  },
+  {
+    "name": "Pinchas",
+    "torah": ["Numbers 25:10", "Numbers 30:1"],
+    "haftarah": [["I Kings 18:46", "I Kings 19:21"]]
+  },
+  {
+    "name": "Mattot",
+    "torah": ["Numbers 30:2", "Numbers 32:42"],
+    "haftarah": [["Jeremiah 1:1", "Jeremiah 2:3"]]
+  },
+  {
+    "name": "Massei",
+    "torah": ["Numbers 33:1", "Numbers 36:13"],
+    "haftarah": [["Jeremiah 2:4", "Jeremiah 2:28"]]
+  },
+  {
+    "name": "Devarim",
+    "torah": ["Deuteronomy 1:1", "Deuteronomy 3:22"],
+    "haftarah": [["Isaiah 1:1", "Isaiah 1:27"]]
+  },
+  {
+    "name": "Vaetchanan",
+    "torah": ["Deuteronomy 3:23", "Deuteronomy 7:11"],
+    "haftarah": [["Isaiah 40:1", "Isaiah 40:26"]]
+  },
+  {
+    "name": "Eiqev",
+    "torah": ["Deuteronomy 7:12", "Deuteronomy 11:25"],
+    "haftarah": [["Isaiah 49:14", "Isaiah 51:3"]]
+  },
+  {
+    "name": "Re'eh",
+    "torah": ["Deuteronomy 11:26", "Deuteronomy 16:17"],
+    "haftarah": [["Isaiah 54:11", "Isaiah 55:5"]]
+  },
+  {
+    "name": "Shofetim",
+    "torah": ["Deuteronomy 16:18", "Deuteronomy 21:9"],
+    "haftarah": [["Isaiah 51:12", "Isaiah 52:12"]]
+  },
+  {
+    "name": "Ki Tetze",
+    "torah": ["Deuteronomy 21:10", "Deuteronomy 25:19"],
+    "haftarah": [["Isaiah 54:1", "Isaiah 54:10"]]
+  },
+  {
+    "name": "Ki Tavo",
+    "torah": ["Deuteronomy 26:1", "Deuteronomy 29:8"],
+    "haftarah": [["Isaiah 60:1", "Isaiah 60:22"]]
+  },
+  {
+    "name": "Nitzavim",
+    "torah": ["Deuteronomy 29:9", "Deuteronomy 30:20"],
+    "haftarah": [["Isaiah 61:10", "Isaiah 63:9"]]
+  },
+  {
+    "name": "Vayeilekh",
+    "torah": ["Deuteronomy 31:1", "Deuteronomy 31:30"],
+    "haftarah": [["Isaiah 55:6", "Isaiah 56:8"]]
+  },
+  {
+    "name": "Ha'azinu",
+    "torah": ["Deuteronomy 32:1", "Deuteronomy 32:52"],
+    "haftarah": [["II Samuel 22:1", "II Samuel 22:51"]]
+  },
+  {
+    "name": "Vezot HaBerakhah",
+    "torah": ["Deuteronomy 33:1", "Deuteronomy 34:12"],
+    "haftarah": [["Joshua 1:1", "Joshua 1:18"]]
+  }
+]
