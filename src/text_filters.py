@@ -75,3 +75,82 @@ def is_actual_talmud(text_name: str) -> bool:
     # - Korban HaEdah on Jerusalem Talmud [tractate]
     # - etc.
     return False
+
+
+# Core Midrash Rabbah texts
+MIDRASH_RABBAH = [
+    "Bereshit Rabbah",
+    "Shemot Rabbah",
+    "Vayikra Rabbah",
+    "Bamidbar Rabbah",
+    "Devarim Rabbah",
+    "Shir HaShirim Rabbah",
+    "Ruth Rabbah",
+    "Eichah Rabbah",
+    "Kohelet Rabbah",
+    "Esther Rabbah",
+]
+
+# Other major Midrashim
+OTHER_MIDRASHIM = [
+    "Mekhilta DeRabbi Yishmael",  # Will match all tractates
+    "Mekhilta DeRabbi Shimon Ben Yochai",
+    "Sifra",
+    "Sifrei Bamidbar",
+    "Sifrei Devarim",
+    "Sifrei Zuta",
+    "Pirkei DeRabbi Eliezer",
+    "Pesikta DeRav Kahana",
+    "Pesikta Rabbati",
+    "Midrash Tanchuma",
+    "Midrash Tanchuma Buber",
+    "Midrash Tehillim",
+    "Yalkut Shimoni on Torah",
+    "Aggadat Bereshit",
+    "Midrash Lekach Tov",
+    "Midrash Sekhel Tov",
+    "Midrash Aggadah",
+    "Tanna DeBei Eliyahu Rabbah",
+    "Tanna DeBei Eliyahu Zuta",
+    "Seder Olam Rabbah",
+]
+
+
+def is_actual_midrash(text_name: str) -> bool:
+    """
+    Check if a text is actual Midrash (not commentary).
+
+    Filters out commentaries on Midrash (Rashi, Maharzu, etc.) and
+    focuses on core Midrashic texts.
+
+    Args:
+        text_name: The value from the "Text 1" or "Text 2" column
+
+    Returns:
+        bool: True if this is actual Midrash text, False if commentary
+
+    Examples:
+        >>> is_actual_midrash("Bereshit Rabbah")
+        True
+        >>> is_actual_midrash("Mekhilta DeRabbi Yishmael, Tractate Pischa")
+        True
+        >>> is_actual_midrash("Rashi on Bereshit Rabbah")
+        False
+        >>> is_actual_midrash("Yefeh To'ar on Bereshit Rabbah")
+        False
+    """
+    # Check Midrash Rabbah texts
+    if text_name in MIDRASH_RABBAH:
+        return True
+
+    # Check other Midrashim (using startswith for texts with tractates)
+    for midrash_name in OTHER_MIDRASHIM:
+        if text_name.startswith(midrash_name):
+            return True
+
+    # Filter out commentaries (contain " on ")
+    if " on " in text_name:
+        return False
+
+    # Everything else is not core Midrash
+    return False

@@ -1,33 +1,40 @@
 """
-Functions for finding co-citations based on proximity in Talmud.
+Functions for finding co-citations based on proximity in Talmud and Midrash.
 """
 import pandas as pd
-from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref
+from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref, parse_midrash_ref
 
 
 def extract_talmud_location(matches_df, location_column='talmud_location'):
     """
-    Extract tractate, daf/chapter, and amud/verse from Talmud location strings.
+    Extract text/tractate, chapter/daf, and section/amud/verse from references.
 
-    Handles both Bavli (daf/amud) and Yerushalmi (chapter/verse) formats.
-    For Yerushalmi, chapter is stored in the 'daf' column and verse in 'amud'.
+    Handles Bavli, Yerushalmi, and Midrash formats:
+    - Bavli: daf/amud (e.g., "Bava Kamma 92b:6")
+    - Yerushalmi: chapter/verse (e.g., "Jerusalem Talmud Berakhot 1:5")
+    - Midrash: chapter/section (e.g., "Bereshit Rabbah 58:7")
+
+    All formats map to the same column structure:
+    - tractate: text name (tractate for Talmud, midrash name for Midrash)
+    - daf: page/chapter number
+    - amud: side/verse/section
 
     Args:
-        matches_df: DataFrame with a column containing Talmud references
-        location_column: Name of the column with Talmud references
+        matches_df: DataFrame with a column containing references
+        location_column: Name of the column with references
 
     Returns:
-        DataFrame with added columns: tractate, daf (or chapter for Yerushalmi),
-                                      amud (or verse for Yerushalmi)
+        DataFrame with added columns: tractate, daf, amud
     """
     def parse_location(ref):
-        """Parse Talmud reference and return tractate, daf, amud.
+        """Parse reference and return tractate, daf, amud.
 
-        Auto-detects Bavli vs Yerushalmi:
-        - Bavli: uses daf/amud format (e.g., "Bava Kamma 92b:6")
-        - Yerushalmi: uses chapter:verse format (e.g., "Jerusalem Talmud Berakhot 1:5")
+        Auto-detects:
+        - Bavli: tractate name without "Jerusalem Talmud" or Midrash keywords
+        - Yerushalmi: starts with "Jerusalem Talmud "
+        - Midrash: contains "Rabbah", "Mekhilta", "Sifra", "Sifrei", "Tanchuma", etc.
 
-        For Yerushalmi, chapter is mapped to daf column, verse to amud column.
+        All mapped to same column structure for unified proximity logic.
         """
         try:
             # Auto-detect: Yerushalmi refs start with "Jerusalem Talmud "
@@ -38,6 +45,15 @@ def extract_talmud_location(matches_df, location_column='talmud_location'):
                     'tractate': parsed['tractate'],
                     'daf': parsed['chapter'],
                     'amud': str(parsed['verse'])
+                })
+            # Try Midrash format (chapter:section)
+            elif any(keyword in ref for keyword in ['Rabbah', 'Mekhilta', 'Sifra', 'Sifrei', 'Tanchuma', 'Pirkei', 'Pesikta', 'Yalkut', 'Aggadat', 'Lekach', 'Sekhel', 'Tanna', 'Seder Olam']):
+                parsed = parse_midrash_ref(ref)
+                # Map chapter->daf, section->amud (reuse same columns)
+                return pd.Series({
+                    'tractate': parsed['text'],
+                    'daf': parsed['chapter'],
+                    'amud': str(parsed['section'])
                 })
             else:
                 # Bavli reference

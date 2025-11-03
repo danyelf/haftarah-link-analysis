@@ -239,3 +239,43 @@ def parse_yerushalmi_ref(ref: str) -> Dict[str, Union[str, int]]:
         "chapter": int(chapter_str),
         "verse": int(verse_str)
     }
+
+
+def parse_midrash_ref(ref: str) -> Dict[str, Union[str, int]]:
+    """
+    Parse a Midrash reference into components.
+
+    Format: "[Midrash Name] [chapter]:[section]"
+    Example: "Bereshit Rabbah 58:7"
+            "Mekhilta DeRabbi Yishmael, Tractate Pischa 1:3"
+
+    Args:
+        ref: Midrash reference string
+
+    Returns:
+        dict with keys: text (full midrash name), chapter (int), section (int)
+
+    Raises:
+        ValueError: If reference doesn't match expected format
+
+    Examples:
+        >>> parse_midrash_ref("Bereshit Rabbah 58:7")
+        {'text': 'Bereshit Rabbah', 'chapter': 58, 'section': 7}
+        >>> parse_midrash_ref("Mekhilta DeRabbi Yishmael, Tractate Pischa 1:3")
+        {'text': 'Mekhilta DeRabbi Yishmael, Tractate Pischa', 'chapter': 1, 'section': 3}
+    """
+    # Pattern: "[Midrash Name] [chapter]:[section]"
+    # Midrash name can have multiple words, commas, etc.
+    pattern = r"^(.+?)\s+(\d+):(\d+)$"
+    match = re.match(pattern, ref)
+
+    if not match:
+        raise ValueError(f"Unable to parse Midrash reference: {ref}")
+
+    text_name, chapter_str, section_str = match.groups()
+
+    return {
+        "text": text_name,
+        "chapter": int(chapter_str),
+        "section": int(section_str)
+    }
