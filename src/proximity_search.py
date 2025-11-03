@@ -1,30 +1,69 @@
 """
-Functions for finding co-citations based on proximity in Talmud.
+Functions for finding co-citations based on proximity in Talmud and Midrash.
 """
 import pandas as pd
-from src.ref_parser import parse_talmud_ref
+from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref, parse_midrash_ref
+from src.text_filters import requires_section_level_matching
 
 
 def extract_talmud_location(matches_df, location_column='talmud_location'):
     """
-    Extract tractate, daf, and amud from Talmud location strings.
+    Extract text/tractate, chapter/daf, and section/amud/verse from references.
+
+    Handles Bavli, Yerushalmi, and Midrash formats:
+    - Bavli: daf/amud (e.g., "Bava Kamma 92b:6")
+    - Yerushalmi: chapter/verse (e.g., "Jerusalem Talmud Berakhot 1:5")
+    - Midrash: chapter/section (e.g., "Bereshit Rabbah 58:7")
+
+    All formats map to the same column structure:
+    - tractate: text name (tractate for Talmud, midrash name for Midrash)
+    - daf: page/chapter number
+    - amud: side/verse/section
 
     Args:
-        matches_df: DataFrame with a column containing Talmud references
-        location_column: Name of the column with Talmud references
+        matches_df: DataFrame with a column containing references
+        location_column: Name of the column with references
 
     Returns:
         DataFrame with added columns: tractate, daf, amud
     """
     def parse_location(ref):
-        """Parse Talmud reference and return tractate, daf, amud."""
+        """Parse reference and return tractate, daf, amud.
+
+        Auto-detects:
+        - Bavli: tractate name without "Jerusalem Talmud" or Midrash keywords
+        - Yerushalmi: starts with "Jerusalem Talmud "
+        - Midrash: contains "Rabbah", "Mekhilta", "Sifra", "Sifrei", "Tanchuma", etc.
+
+        All mapped to same column structure for unified proximity logic.
+        """
         try:
-            parsed = parse_talmud_ref(ref)
-            return pd.Series({
-                'tractate': parsed['tractate'],
-                'daf': parsed['daf'],
-                'amud': parsed['amud']
-            })
+            # Auto-detect: Yerushalmi refs start with "Jerusalem Talmud "
+            if ref.startswith("Jerusalem Talmud "):
+                parsed = parse_yerushalmi_ref(ref)
+                # Map chapter->daf, verse->amud (reuse same columns)
+                return pd.Series({
+                    'tractate': parsed['tractate'],
+                    'daf': parsed['chapter'],
+                    'amud': str(parsed['verse'])
+                })
+            # Try Midrash format (chapter:section)
+            elif any(keyword in ref for keyword in ['Rabbah', 'Mekhilta', 'Sifra', 'Sifrei', 'Tanchuma', 'Pirkei', 'Pesikta', 'Yalkut', 'Aggadat', 'Lekach', 'Sekhel', 'Tanna', 'Seder Olam']):
+                parsed = parse_midrash_ref(ref)
+                # Map chapter->daf, section->amud (reuse same columns)
+                return pd.Series({
+                    'tractate': parsed['text'],
+                    'daf': parsed['chapter'],
+                    'amud': str(parsed['section'])
+                })
+            else:
+                # Bavli reference
+                parsed = parse_talmud_ref(ref)
+                return pd.Series({
+                    'tractate': parsed['tractate'],
+                    'daf': parsed['daf'],
+                    'amud': parsed['amud']
+                })
         except (ValueError, KeyError):
             return pd.Series({'tractate': None, 'daf': None, 'amud': None})
 
@@ -37,7 +76,7 @@ def extract_talmud_location(matches_df, location_column='talmud_location'):
     return result
 
 
-def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
+def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0, verbose=False):
     """
     Find co-citations where Torah and Haftarah are cited in proximity.
 
@@ -52,6 +91,7 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
                          0 = same daf only (default)
                          1 = within 1 daf (e.g., 92b and 93a)
                          2 = within 2 daf, etc.
+        verbose: If True, print diagnostic information (default: False)
 
     Returns:
         DataFrame with co-citations, or empty DataFrame if none found
@@ -67,12 +107,14 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
         return pd.DataFrame()
 
     # Extract tractate/daf/amud for both
-    print("Extracting tractate and daf information...")
+    if verbose:
+        print("Extracting tractate and daf information...")
     torah_with_location = extract_talmud_location(torah_matches, 'talmud_location')
     haftarah_with_location = extract_talmud_location(haftarah_matches, 'talmud_location')
 
-    print(f"Torah matches after parsing: {len(torah_with_location)}")
-    print(f"Haftarah matches after parsing: {len(haftarah_with_location)}")
+    if verbose:
+        print(f"Torah matches after parsing: {len(torah_with_location)}")
+        print(f"Haftarah matches after parsing: {len(haftarah_with_location)}")
 
     if len(torah_with_location) == 0 or len(haftarah_with_location) == 0:
         return pd.DataFrame()
@@ -86,11 +128,19 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
             haftarah_with_location['tractate'] == torah_row['tractate']
         ]
 
+        # Check if this text requires section-level matching
+        requires_section = requires_section_level_matching(torah_row['tractate'])
+
         for _, haftarah_row in same_tractate.iterrows():
             # Check if daf numbers are within max_daf_distance
             daf_distance = abs(torah_row['daf'] - haftarah_row['daf'])
 
             if daf_distance <= max_daf_distance:
+                # For section-level texts, also require exact section (amud) match
+                if requires_section:
+                    if torah_row['amud'] != haftarah_row['amud']:
+                        continue  # Skip this match - different sections
+
                 matches.append({
                     'tractate': torah_row['tractate'],
                     'daf_torah': torah_row['daf'],
@@ -109,9 +159,10 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
 
     evidence = pd.DataFrame(matches)
 
-    print(f"\nFound {len(evidence)} co-citations within {max_daf_distance} daf!")
-    if len(evidence) > 0:
-        print(f"Daf distance distribution:")
-        print(evidence['daf_distance'].value_counts().sort_index())
+    if verbose:
+        print(f"\nFound {len(evidence)} co-citations within {max_daf_distance} daf!")
+        if len(evidence) > 0:
+            print(f"Daf distance distribution:")
+            print(evidence['daf_distance'].value_counts().sort_index())
 
     return evidence

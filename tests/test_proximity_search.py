@@ -112,3 +112,24 @@ def test_find_proximity_empty_input():
     evidence = find_proximity_matches(torah, haftarah, max_daf_distance=0)
 
     assert len(evidence) == 0
+
+
+def test_find_proximity_yerushalmi_same_chapter():
+    """Test finding matches in Yerushalmi with same chapter (max_daf_distance=0)."""
+    torah = pd.DataFrame({
+        'talmud_location': ['Jerusalem Talmud Berakhot 1:5', 'Jerusalem Talmud Berakhot 1:8'],
+        'torah_ref': ['Genesis 24:34', 'Genesis 24:67']
+    })
+
+    haftarah = pd.DataFrame({
+        'talmud_location': ['Jerusalem Talmud Berakhot 1:7', 'Jerusalem Talmud Berakhot 2:3'],
+        'haftarah_ref': ['I Kings 1:26', 'I Kings 1:1']
+    })
+
+    evidence = find_proximity_matches(torah, haftarah, max_daf_distance=0)
+
+    # Should find 2 matches (both Torah in chapter 1 match with Haftarah in chapter 1)
+    # For Yerushalmi, max_daf_distance=0 means same chapter
+    assert len(evidence) == 2
+    assert all(evidence['tractate'] == 'Jerusalem Talmud Berakhot')
+    assert all(evidence['daf_distance'] == 0)

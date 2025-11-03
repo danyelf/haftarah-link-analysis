@@ -2,6 +2,74 @@
 import re
 from typing import Dict, Union
 
+
+def canonize_book_name(name: str) -> str:
+    """
+    Convert numbered book names to Roman numeral form.
+
+    Sefaria uses Roman numerals (I Kings, II Samuel, etc.), not Arabic numerals.
+    This function ensures consistency by converting "1 Kings" → "I Kings", etc.
+
+    Args:
+        name: Book name that may use Arabic numerals (e.g., "1 Kings", "2 Samuel")
+
+    Returns:
+        Canonized book name using Roman numerals (e.g., "I Kings", "II Samuel")
+
+    Examples:
+        >>> canonize_book_name("1 Kings")
+        'I Kings'
+        >>> canonize_book_name("2 Samuel")
+        'II Samuel'
+        >>> canonize_book_name("Genesis")
+        'Genesis'
+    """
+    # Map of Arabic to Roman numerals for books
+    replacements = {
+        "1 ": "I ",
+        "2 ": "II ",
+        "3 ": "III ",
+    }
+
+    result = name
+    for arabic, roman in replacements.items():
+        if result.startswith(arabic):
+            result = roman + result[2:]
+            break
+
+    return result
+
+
+def extract_book_name(ref: str) -> str:
+    """
+    Extract the book name from a Biblical reference.
+
+    Args:
+        ref: Full reference like "Genesis 23:1" or "I Kings 1:1"
+
+    Returns:
+        Book name in canonical form (with Roman numerals)
+
+    Examples:
+        >>> extract_book_name("Genesis 23:1")
+        'Genesis'
+        >>> extract_book_name("1 Kings 1:1")
+        'I Kings'
+        >>> extract_book_name("II Samuel 22:1")
+        'II Samuel'
+    """
+    # Match pattern: [book name] [number]:[number]
+    # Book name can have multiple words (e.g., "I Kings", "Song of Songs")
+    pattern = r"^(.+?)\s+\d+:\d+"
+    match = re.match(pattern, ref)
+
+    if not match:
+        raise ValueError(f"Unable to extract book name from reference: {ref}")
+
+    book_name = match.group(1)
+    return canonize_book_name(book_name)
+
+
 def parse_ref(ref: str) -> Dict[str, Union[str, int]]:
     """
     Parse a Biblical reference into components.
@@ -170,4 +238,44 @@ def parse_yerushalmi_ref(ref: str) -> Dict[str, Union[str, int]]:
         "tractate": tractate_full,
         "chapter": int(chapter_str),
         "verse": int(verse_str)
+    }
+
+
+def parse_midrash_ref(ref: str) -> Dict[str, Union[str, int]]:
+    """
+    Parse a Midrash reference into components.
+
+    Format: "[Midrash Name] [chapter]:[section]"
+    Example: "Bereshit Rabbah 58:7"
+            "Mekhilta DeRabbi Yishmael, Tractate Pischa 1:3"
+
+    Args:
+        ref: Midrash reference string
+
+    Returns:
+        dict with keys: text (full midrash name), chapter (int), section (int)
+
+    Raises:
+        ValueError: If reference doesn't match expected format
+
+    Examples:
+        >>> parse_midrash_ref("Bereshit Rabbah 58:7")
+        {'text': 'Bereshit Rabbah', 'chapter': 58, 'section': 7}
+        >>> parse_midrash_ref("Mekhilta DeRabbi Yishmael, Tractate Pischa 1:3")
+        {'text': 'Mekhilta DeRabbi Yishmael, Tractate Pischa', 'chapter': 1, 'section': 3}
+    """
+    # Pattern: "[Midrash Name] [chapter]:[section]"
+    # Midrash name can have multiple words, commas, etc.
+    pattern = r"^(.+?)\s+(\d+):(\d+)$"
+    match = re.match(pattern, ref)
+
+    if not match:
+        raise ValueError(f"Unable to parse Midrash reference: {ref}")
+
+    text_name, chapter_str, section_str = match.groups()
+
+    return {
+        "text": text_name,
+        "chapter": int(chapter_str),
+        "section": int(section_str)
     }

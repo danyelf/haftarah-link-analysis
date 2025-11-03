@@ -92,8 +92,8 @@ def test_parse_yerushalmi_ref():
         "verse": 5
     }
 
-def test_parse_yerushalmi_ref_range():
-    """Test parsing Jerusalem Talmud with verse range."""
+def test_parse_yerushalmi_ref_different_tractate():
+    """Test parsing Jerusalem Talmud with different tractate."""
     from src.ref_parser import parse_yerushalmi_ref
 
     result = parse_yerushalmi_ref("Jerusalem Talmud Shabbat 7:2")
