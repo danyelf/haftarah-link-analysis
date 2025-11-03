@@ -91,32 +91,38 @@ MIDRASH_RABBAH = [
     "Esther Rabbah",
 ]
 
-# Other major Midrashim
+# Other major Midrashim (early, pre-10th century)
 OTHER_MIDRASHIM = [
-    "Mekhilta DeRabbi Yishmael",  # Will match all tractates
+    # Halakhic Midrashim (Tannaitic)
+    "Mekhilta DeRabbi Yishmael",
     "Mekhilta DeRabbi Shimon Ben Yochai",
     "Sifra",
     "Sifrei Bamidbar",
     "Sifrei Devarim",
     "Sifrei Zuta",
+
+    # Aggadic Midrashim (early)
     "Pirkei DeRabbi Eliezer",
     "Pesikta DeRav Kahana",
     "Pesikta Rabbati",
     "Midrash Tanchuma",
     "Midrash Tanchuma Buber",
-    "Midrash Tehillim",
-    "Yalkut Shimoni on Torah",
     "Aggadat Bereshit",
-    "Midrash Lekach Tov",
-    "Midrash Sekhel Tov",
-    "Midrash Aggadah",
     "Tanna DeBei Eliyahu Rabbah",
-    "Tanna DeBei Eliyahu Zuta",
     "Seder Olam Rabbah",
+
+    # Note: Excluded late medieval Midrashim (10th-14th century):
+    # - Midrash Tehillim (10th-14th century)
+    # - Yalkut Shimoni on Torah (11th-14th century)
+    # - Midrash Lekach Tov (12th century)
+    # - Midrash Sekhel Tov (12th century)
+    # - Midrash Aggadah (13th century)
+    # - Tanna DeBei Eliyahu Zuta (10th century)
 ]
 
 # Midrashim with section-level structure (each section is self-contained)
 # These require exact section match for co-citation proximity
+# Format examples: "Text chapter:section" where both must match
 SECTION_LEVEL_MIDRASHIM = [
     # All Midrash Rabbah - each section is a complete exegetical unit
     "Bereshit Rabbah",
@@ -136,6 +142,12 @@ SECTION_LEVEL_MIDRASHIM = [
 
     # Aggadat Bereshit - paragraph-level organization
     "Aggadat Bereshit",
+
+    # Halakhic Midrashim with chapter:section format
+    "Mekhilta DeRabbi Shimon Ben Yochai",
+
+    # Tanna DeBei Eliyahu Rabbah - chapter:section format
+    "Tanna DeBei Eliyahu Rabbah",
 ]
 
 
