@@ -209,6 +209,120 @@ def analyze_portion(portion, talmud_links, midrash_links, verbose=False):
     }
 
 
+def analyze_portion_with_baseline(portion, all_portions, talmud_links, midrash_links):
+    """
+    Analyze a portion against ALL haftarahs to establish baseline.
+
+    Args:
+        portion: The portion to analyze (with its Torah range)
+        all_portions: List of all portions (to get all haftarahs)
+        talmud_links: Prepared Talmud citation links
+        midrash_links: Prepared Midrash citation links
+
+    Returns:
+        Dict with baseline analysis including ranked haftarahs
+    """
+    portion_name = portion['name']
+    torah_book = extract_book_name(portion['torah'][0])
+
+    # Find Torah citations ONCE (same for all haftarahs)
+    torah_talmud = find_tanakh_citations_in_range(
+        talmud_links,
+        book_prefixes=torah_book,
+        start_ref=portion['torah'][0],
+        end_ref=portion['torah'][1],
+        result_column_name='torah_ref'
+    )
+
+    torah_midrash = find_tanakh_citations_in_range(
+        midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
+        book_prefixes=torah_book,
+        start_ref=portion['torah'][0],
+        end_ref=portion['torah'][1],
+        result_column_name='torah_ref'
+    )
+
+    # Test against ALL haftarahs
+    haftarah_results = []
+
+    for other_portion in all_portions:
+        # Find citations to this haftarah
+        haftarah_talmud = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+        haftarah_midrash = pd.DataFrame(columns=['talmud_location', 'haftarah_ref'])
+
+        for h in other_portion['haftarah']:
+            haftarah_book = extract_book_name(h[0])
+
+            # Talmud
+            res_talmud = find_tanakh_citations_in_range(
+                talmud_links,
+                book_prefixes=haftarah_book,
+                start_ref=h[0],
+                end_ref=h[1],
+                result_column_name='haftarah_ref'
+            )
+            haftarah_talmud = pd.concat([haftarah_talmud, res_talmud], ignore_index=True)
+
+            # Midrash
+            res_midrash = find_tanakh_citations_in_range(
+                midrash_links.rename(columns={'midrash_ref': 'talmud_ref'}),
+                book_prefixes=haftarah_book,
+                start_ref=h[0],
+                end_ref=h[1],
+                result_column_name='haftarah_ref'
+            )
+            haftarah_midrash = pd.concat([haftarah_midrash, res_midrash], ignore_index=True)
+
+        # Find co-citations
+        talmud_evidence = find_proximity_matches(
+            torah_talmud, haftarah_talmud, max_daf_distance=1
+        )
+
+        midrash_evidence = find_proximity_matches(
+            torah_midrash, haftarah_midrash, max_daf_distance=0
+        )
+
+        total_cocitations = len(talmud_evidence) + len(midrash_evidence)
+
+        haftarah_results.append({
+            'portion_name': other_portion['name'],
+            'haftarah_range': " and ".join([f"{h[0]} - {h[1]}" for h in other_portion['haftarah']]),
+            'is_actual': other_portion['name'] == portion_name,
+            'talmud_cocitations': len(talmud_evidence),
+            'midrash_cocitations': len(midrash_evidence),
+            'total_cocitations': total_cocitations,
+            'haftarah_total_citations': len(haftarah_talmud) + len(haftarah_midrash)
+        })
+
+    # Sort by total co-citations (descending)
+    haftarah_results.sort(key=lambda x: x['total_cocitations'], reverse=True)
+
+    # Calculate baseline (mean of all except the actual one)
+    other_cocitations = [r['total_cocitations'] for r in haftarah_results if not r['is_actual']]
+    baseline_mean = sum(other_cocitations) / len(other_cocitations) if other_cocitations else 0
+    baseline_std = pd.Series(other_cocitations).std() if other_cocitations else 0
+
+    # Find actual haftarah's rank and score
+    actual_result = next((r for r in haftarah_results if r['is_actual']), None)
+    actual_rank = next((i+1 for i, r in enumerate(haftarah_results) if r['is_actual']), None)
+
+    actual_score = actual_result['total_cocitations'] if actual_result else 0
+    enrichment = actual_score / baseline_mean if baseline_mean > 0 else 0
+
+    return {
+        'name': portion_name,
+        'torah_range': f"{portion['torah'][0]} - {portion['torah'][1]}",
+        'torah_citations': len(torah_talmud) + len(torah_midrash),
+        'actual_haftarah': portion['haftarah'],
+        'actual_score': actual_score,
+        'actual_rank': actual_rank,
+        'baseline_mean': baseline_mean,
+        'baseline_std': baseline_std,
+        'enrichment': enrichment,
+        'all_haftarahs': haftarah_results
+    }
+
+
 def extract_location_suffix(full_location, tractate_name):
     """Extract the daf/chapter reference from full location.
     E.g., 'Bava Batra 16b:10' -> '16b:10'
@@ -327,6 +441,77 @@ def print_results(results):
     print()
 
 
+def print_baseline_results(results):
+    """Print baseline analysis results (Output #2: Top Competitors)."""
+    print("=" * 70)
+    print(f"BASELINE ANALYSIS: {results['name']}")
+    print("=" * 70)
+    print(f"\nTorah: {results['torah_range']}")
+    print(f"Torah citations in corpus: {results['torah_citations']}")
+
+    # Show actual haftarah info
+    actual_haftarah_display = " and ".join([f"{h[0]} - {h[1]}" for h in results['actual_haftarah']])
+    print(f"\nExpected Haftarah: {actual_haftarah_display}")
+    print(f"Actual rank: #{results['actual_rank']}/54")
+    print(f"Actual score: {results['actual_score']} co-citations")
+    print(f"Baseline (mean of others): {results['baseline_mean']:.1f} (±{results['baseline_std']:.1f} std dev)")
+    if results['enrichment'] > 0:
+        print(f"Enrichment: {results['enrichment']:.1f}x above baseline")
+    else:
+        print(f"Enrichment: N/A (baseline is 0)")
+
+    print("\n" + "=" * 70)
+    print("TOP HAFTARAHS CITED NEAR THIS TORAH PORTION:")
+    print("=" * 70)
+
+    # Show top 10 (or all if actual isn't in top 10)
+    top_n = 10
+    if results['actual_rank'] and results['actual_rank'] > top_n:
+        top_n = results['actual_rank']
+
+    for i, haftarah in enumerate(results['all_haftarahs'][:top_n], 1):
+        marker = "⭐ " if haftarah['is_actual'] else "   "
+        status = "[ACTUAL]" if haftarah['is_actual'] else ""
+
+        print(f"\n{marker}{i}. {haftarah['portion_name']}: {haftarah['total_cocitations']} co-citations {status}")
+        print(f"     Range: {haftarah['haftarah_range']}")
+        print(f"     Haftarah citations in corpus: {haftarah['haftarah_total_citations']}")
+        print(f"     (Talmud: {haftarah['talmud_cocitations']}, Midrash: {haftarah['midrash_cocitations']})")
+
+    print()
+
+
+def print_baseline_table(all_results):
+    """Print baseline comparison table (Output #3: Comparison Table)."""
+    print("\n" + "=" * 120)
+    print("BASELINE COMPARISON: All Portions")
+    print("=" * 120)
+    print(f"{'Portion':<18} {'Torah':<8} {'Haft':<8} {'Actual':<8} {'Baseline':<10} {'Enrich':<8} {'Rank':<10} {'Top Competitor':<30}")
+    print("-" * 120)
+
+    for result in all_results:
+        # Find top competitor (that's not the actual)
+        top_competitor = next((h for h in result['all_haftarahs'] if not h['is_actual']), None)
+        if top_competitor:
+            competitor_display = f"{top_competitor['portion_name']} ({top_competitor['total_cocitations']})"
+        else:
+            competitor_display = "N/A"
+
+        enrichment_display = f"{result['enrichment']:.1f}x" if result['enrichment'] > 0 else "N/A"
+        rank_display = f"#{result['actual_rank']}/54" if result['actual_rank'] else "N/A"
+
+        print(f"{result['name']:<18} "
+              f"{result['torah_citations']:<8} "
+              f"{result['all_haftarahs'][0]['haftarah_total_citations'] if result['all_haftarahs'] else 0:<8} "
+              f"{result['actual_score']:<8} "
+              f"{result['baseline_mean']:<10.1f} "
+              f"{enrichment_display:<8} "
+              f"{rank_display:<10} "
+              f"{competitor_display:<30}")
+
+    print()
+
+
 def print_summary_table(all_results):
     """Print a summary table of all portions."""
     print("\n" + "=" * 100)
@@ -359,9 +544,11 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s "Chayei Sarah"        Analyze by portion name (shows detailed evidence)
-  %(prog)s --index 4             Analyze by index (0-based)
-  %(prog)s --all                 Analyze all portions (summary table only)
+  %(prog)s "Chayei Sarah"              Analyze by portion name (shows detailed evidence)
+  %(prog)s --index 4                   Analyze by index (0-based)
+  %(prog)s --all                       Analyze all portions (summary table only)
+  %(prog)s "Bereishit" --baseline      Show baseline comparison (all haftarahs vs this Torah)
+  %(prog)s --all --baseline            Baseline comparison table for all portions
         """
     )
 
@@ -369,6 +556,8 @@ Examples:
     group.add_argument('portion_name', nargs='?', help='Name of the portion (e.g., "Chayei Sarah")')
     group.add_argument('--index', type=int, help='Index of the portion (0-based)')
     group.add_argument('--all', action='store_true', help='Analyze all portions (shows summary table only)')
+
+    parser.add_argument('--baseline', action='store_true', help='Compare against all haftarahs to establish baseline')
 
     args = parser.parse_args()
 
@@ -386,13 +575,19 @@ Examples:
         all_results = []
         for i, portion in enumerate(portions):
             print(f"Analyzing {i+1}/{len(portions)}: {portion['name']}...", file=sys.stderr)
-            results = analyze_portion(portion, talmud_links, midrash_links)
+            if args.baseline:
+                results = analyze_portion_with_baseline(portion, portions, talmud_links, midrash_links)
+            else:
+                results = analyze_portion(portion, talmud_links, midrash_links)
             all_results.append(results)
 
-        print_summary_table(all_results)
+        if args.baseline:
+            print_baseline_table(all_results)
+        else:
+            print_summary_table(all_results)
 
     else:
-        # Analyze single portion (always show detailed evidence)
+        # Analyze single portion
         if args.index is not None:
             if args.index < 0 or args.index >= len(portions):
                 print(f"Error: Index {args.index} out of range (0-{len(portions)-1})", file=sys.stderr)
@@ -413,8 +608,12 @@ Examples:
                     print(f"  {i}: {p['name']}", file=sys.stderr)
                 sys.exit(1)
 
-        results = analyze_portion(portion, talmud_links, midrash_links)
-        print_results(results)
+        if args.baseline:
+            results = analyze_portion_with_baseline(portion, portions, talmud_links, midrash_links)
+            print_baseline_results(results)
+        else:
+            results = analyze_portion(portion, talmud_links, midrash_links)
+            print_results(results)
 
 
 if __name__ == '__main__':
