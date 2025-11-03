@@ -3,6 +3,7 @@ Functions for finding co-citations based on proximity in Talmud and Midrash.
 """
 import pandas as pd
 from src.ref_parser import parse_talmud_ref, parse_yerushalmi_ref, parse_midrash_ref
+from src.text_filters import requires_section_level_matching
 
 
 def extract_talmud_location(matches_df, location_column='talmud_location'):
@@ -124,11 +125,19 @@ def find_proximity_matches(torah_matches, haftarah_matches, max_daf_distance=0):
             haftarah_with_location['tractate'] == torah_row['tractate']
         ]
 
+        # Check if this text requires section-level matching
+        requires_section = requires_section_level_matching(torah_row['tractate'])
+
         for _, haftarah_row in same_tractate.iterrows():
             # Check if daf numbers are within max_daf_distance
             daf_distance = abs(torah_row['daf'] - haftarah_row['daf'])
 
             if daf_distance <= max_daf_distance:
+                # For section-level texts, also require exact section (amud) match
+                if requires_section:
+                    if torah_row['amud'] != haftarah_row['amud']:
+                        continue  # Skip this match - different sections
+
                 matches.append({
                     'tractate': torah_row['tractate'],
                     'daf_torah': torah_row['daf'],

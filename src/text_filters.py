@@ -115,6 +115,29 @@ OTHER_MIDRASHIM = [
     "Seder Olam Rabbah",
 ]
 
+# Midrashim with section-level structure (each section is self-contained)
+# These require exact section match for co-citation proximity
+SECTION_LEVEL_MIDRASHIM = [
+    # All Midrash Rabbah - each section is a complete exegetical unit
+    "Bereshit Rabbah",
+    "Shemot Rabbah",
+    "Vayikra Rabbah",
+    "Bamidbar Rabbah",
+    "Devarim Rabbah",
+    "Shir HaShirim Rabbah",
+    "Ruth Rabbah",
+    "Eichah Rabbah",
+    "Kohelet Rabbah",
+    "Esther Rabbah",
+
+    # Tanchuma - each section is self-contained
+    "Midrash Tanchuma",
+    "Midrash Tanchuma Buber",
+
+    # Aggadat Bereshit - paragraph-level organization
+    "Aggadat Bereshit",
+]
+
 
 def is_actual_midrash(text_name: str) -> bool:
     """
@@ -153,4 +176,37 @@ def is_actual_midrash(text_name: str) -> bool:
         return False
 
     # Everything else is not core Midrash
+    return False
+
+
+def requires_section_level_matching(text_name: str) -> bool:
+    """
+    Check if a text requires exact section-level matching for proximity.
+
+    Some Midrashim are organized as self-contained sections where each
+    paragraph is a complete unit. For these texts, co-citations must
+    appear in the exact same section (e.g., both in 53:2), not just
+    the same chapter (e.g., 53:2 and 53:5).
+
+    Talmud texts always return False (they use daf-level proximity).
+
+    Args:
+        text_name: The text name (tractate or midrash name)
+
+    Returns:
+        bool: True if exact section match required, False if chapter-level ok
+
+    Examples:
+        >>> requires_section_level_matching("Bereshit Rabbah")
+        True
+        >>> requires_section_level_matching("Pirkei DeRabbi Eliezer")
+        False
+        >>> requires_section_level_matching("Bava Kamma")
+        False
+    """
+    # Check if this text is in the section-level list
+    for text in SECTION_LEVEL_MIDRASHIM:
+        if text_name.startswith(text):
+            return True
+
     return False
